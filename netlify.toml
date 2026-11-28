@@ -3,5 +3,5 @@
 
 [[redirects]]
   from = "/v1/binance/*"
-  to = "/.netlify/functions/binance/:splat"
+  to = "/.netlify/functions/binance?route=/api/v3/:splat"
   status = 200
