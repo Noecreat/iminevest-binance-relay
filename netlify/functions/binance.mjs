@@ -25,7 +25,7 @@ const allowed = new Set([
 export default async function handler(request) {
   if (request.method === "OPTIONS") return new Response("", { status: 204, headers: cors });
   const url = new URL(request.url);
-  let path = url.pathname;
+  let path = url.searchParams.get("route") || url.pathname;
   for (const prefix of ["/.netlify/functions/binance", "/v1/binance"]) {
     if (path.startsWith(prefix)) path = path.slice(prefix.length) || "/";
   }
