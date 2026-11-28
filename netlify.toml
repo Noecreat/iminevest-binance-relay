@@ -1,0 +1,7 @@
+[build]
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/v1/binance/*"
+  to = "/.netlify/functions/binance/:splat"
+  status = 200
