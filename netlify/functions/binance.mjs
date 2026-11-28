@@ -22,22 +22,21 @@ const allowed = new Set([
   "/api/v3/aggTrades"
 ]);
 
-export default async function handler(event) {
-  if (event.httpMethod === "OPTIONS") return new Response("", { status: 204, headers: cors });
-
-  const requestUrl = new URL(event.rawUrl || "https://relay.local" + (event.path || "/"));\n  let path = requestUrl.searchParams.get("route") || event.path || "/";
+export default async function handler(request) {
+  if (request.method === "OPTIONS") return new Response("", { status: 204, headers: cors });
+  const url = new URL(request.url);
+  let path = url.pathname;
   for (const prefix of ["/.netlify/functions/binance", "/v1/binance"]) {
     if (path.startsWith(prefix)) path = path.slice(prefix.length) || "/";
   }
   if (path === "/health") return json({ ok: true, service: "iminevest-binance-relay" });
-  if (event.httpMethod !== "GET" || !allowed.has(path)) return json({ error: "route_not_allowed", path }, 404);
+  if (request.method !== "GET" || !allowed.has(path)) return json({ error: "route_not_allowed", path }, 404);
 
-  const query = event.rawQuery ? `?${event.rawQuery}` : "";
   for (const host of ["https://api.binance.com", "https://data-api.binance.vision"]) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
     try {
-      const response = await fetch(host + path + query, {
+      const response = await fetch(host + path + url.search, {
         headers: { accept: "application/json" },
         signal: controller.signal
       });
