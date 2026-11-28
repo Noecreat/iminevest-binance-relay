@@ -25,11 +25,12 @@ const allowed = new Set([
 export default async function handler(event) {
   if (event.httpMethod === "OPTIONS") return new Response("", { status: 204, headers: cors });
 
-  const prefix = "/.netlify/functions/binance";
   let path = event.path || "/";
-  if (path.startsWith(prefix)) path = path.slice(prefix.length) || "/";
+  for (const prefix of ["/.netlify/functions/binance", "/v1/binance"]) {
+    if (path.startsWith(prefix)) path = path.slice(prefix.length) || "/";
+  }
   if (path === "/health") return json({ ok: true, service: "iminevest-binance-relay" });
-  if (event.httpMethod !== "GET" || !allowed.has(path)) return json({ error: "route_not_allowed" }, 404);
+  if (event.httpMethod !== "GET" || !allowed.has(path)) return json({ error: "route_not_allowed", path }, 404);
 
   const query = event.rawQuery ? `?${event.rawQuery}` : "";
   for (const host of ["https://api.binance.com", "https://data-api.binance.vision"]) {
