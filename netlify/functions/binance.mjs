@@ -32,7 +32,7 @@ export default async function handler(request) {
   if (path === "/health") return json({ ok: true, service: "iminevest-binance-relay" });
   if (request.method !== "GET" || !allowed.has(path)) return json({ error: "route_not_allowed", path }, 404);
 
-  for (const host of ["https://api.binance.com", "https://data-api.binance.vision"]) {
+  for (const host of ["https://api.binance.com", "https://api1.binance.com", "https://api2.binance.com", "https://api3.binance.com", "https://api4.binance.com", "https://data-api.binance.vision"]) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
     try {
