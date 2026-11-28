@@ -5,6 +5,12 @@ const cors = {
   "Cache-Control": "no-store"
 };
 
+const json = (body, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...cors, "content-type": "application/json" }
+  });
+
 const allowed = new Set([
   "/api/v3/time",
   "/api/v3/exchangeInfo",
@@ -17,28 +23,13 @@ const allowed = new Set([
 ]);
 
 export default async function handler(event) {
-  if (event.httpMethod === "OPTIONS") {
-    return { statusCode: 204, headers: cors, body: "" };
-  }
+  if (event.httpMethod === "OPTIONS") return new Response("", { status: 204, headers: cors });
 
   const prefix = "/.netlify/functions/binance";
   let path = event.path || "/";
   if (path.startsWith(prefix)) path = path.slice(prefix.length) || "/";
-  if (path === "/health") {
-    return {
-      statusCode: 200,
-      headers: { ...cors, "content-type": "application/json" },
-      body: JSON.stringify({ ok: true, service: "iminevest-binance-relay" })
-    };
-  }
-
-  if (event.httpMethod !== "GET" || !allowed.has(path)) {
-    return {
-      statusCode: 404,
-      headers: { ...cors, "content-type": "application/json" },
-      body: JSON.stringify({ error: "route_not_allowed" })
-    };
-  }
+  if (path === "/health") return json({ ok: true, service: "iminevest-binance-relay" });
+  if (event.httpMethod !== "GET" || !allowed.has(path)) return json({ error: "route_not_allowed" }, 404);
 
   const query = event.rawQuery ? `?${event.rawQuery}` : "";
   for (const host of ["https://api.binance.com", "https://data-api.binance.vision"]) {
@@ -46,26 +37,19 @@ export default async function handler(event) {
     const timer = setTimeout(() => controller.abort(), 8000);
     try {
       const response = await fetch(host + path + query, {
-        method: "GET",
         headers: { accept: "application/json" },
         signal: controller.signal
       });
       if (!response.ok) continue;
-      return {
-        statusCode: 200,
-        headers: { ...cors, "content-type": response.headers.get("content-type") || "application/json" },
-        body: await response.text()
-      };
+      return new Response(await response.text(), {
+        status: 200,
+        headers: { ...cors, "content-type": response.headers.get("content-type") || "application/json" }
+      });
     } catch {
-      // Try the second Binance public endpoint.
+      // Try the fallback endpoint.
     } finally {
       clearTimeout(timer);
     }
   }
-
-  return {
-    statusCode: 503,
-    headers: { ...cors, "content-type": "application/json" },
-    body: JSON.stringify({ error: "upstream_unavailable" })
-  };
+  return json({ error: "upstream_unavailable" }, 503);
 }
