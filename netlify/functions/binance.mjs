@@ -25,7 +25,7 @@ const allowed = new Set([
 export default async function handler(event) {
   if (event.httpMethod === "OPTIONS") return new Response("", { status: 204, headers: cors });
 
-  let path = event.path || event.queryStringParameters?.route || "/";
+  const requestUrl = new URL(event.rawUrl || "https://relay.local" + (event.path || "/"));\n  let path = requestUrl.searchParams.get("route") || event.path || "/";
   for (const prefix of ["/.netlify/functions/binance", "/v1/binance"]) {
     if (path.startsWith(prefix)) path = path.slice(prefix.length) || "/";
   }
